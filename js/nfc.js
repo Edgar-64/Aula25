@@ -53,67 +53,90 @@ async function lerNFC() {
 
 async function registrarPresenca() {
 
+    const resultado = document.getElementById("resultado");
+
     if (!("NDEFReader" in window)) {
 
-        alert(
-            "Seu celular não possui suporte ao Web NFC."
-        );
+        resultado.textContent =
+            "❌ Este dispositivo ou navegador não suporta NFC.";
 
         return;
     }
 
     try {
 
+        resultado.textContent =
+            "📱 Preparando leitor NFC...";
+
         const ndef = new NDEFReader();
 
         await ndef.scan();
 
-        const resultado =
-            document.getElementById("resultado");
+        resultado.textContent =
+            "📡 NFC ativado! Aproxime a tag da sala.";
 
-        resultado.innerText =
-            "Aproxime a tag NFC...";
+        ndef.addEventListener("reading", async ({ serialNumber }) => {
 
-        ndef.addEventListener(
-            "reading",
-            async ({ serialNumber }) => {
+            console.log("Tag detectada:", serialNumber);
 
-                console.log(
-                    "UID:",
-                    serialNumber
-                );
+            const tag = serialNumber.toUpperCase();
+
+            resultado.textContent =
+                "🔎 Verificando a tag da sala...";
+
+            try {
 
                 const resposta = await fetch(
-                    "api/registrar_presenca.php",
+                    "registrar_presenca.php",
                     {
                         method: "POST",
 
                         headers: {
-                            "Content-Type":
-                                "application/json"
+                            "Content-Type": "application/json"
                         },
 
                         body: JSON.stringify({
-                            tag_nfc: serialNumber
+                            tag_nfc: tag
                         })
                     }
                 );
 
-                const dados =
-                    await resposta.json();
+                const dados = await resposta.json();
 
-                resultado.innerText =
-                    dados.mensagem;
+                console.log("Servidor:", dados);
+
+                if (dados.sucesso) {
+
+                    resultado.textContent =
+                        "✅ " +
+                        dados.mensagem +
+                        " Sala: " +
+                        dados.sala;
+
+                } else {
+
+                    resultado.textContent =
+                        "❌ " + dados.mensagem;
+
+                }
+
+            } catch (erro) {
+
+                console.error(erro);
+
+                resultado.textContent =
+                    "❌ Erro ao comunicar com o servidor.";
 
             }
-        );
+
+        });
 
     } catch (erro) {
 
         console.error(erro);
 
-        alert(
-            "Erro ao acessar NFC."
-        );
+        resultado.textContent =
+            "❌ Não foi possível iniciar o NFC: " +
+            erro.message;
     }
 }

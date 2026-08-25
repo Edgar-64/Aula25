@@ -1,85 +1,99 @@
 <?php
-
 session_start();
+require 'conexao.php';
 
-header(
-    "Content-Type: application/json; charset=utf-8"
-);
+header('Content-Type: application/json; charset=utf-8');
 
-require "conexao.php";
-
-if (!isset($_SESSION["usuario_id"])) {
-
+// Verifica se o usuário está logado
+if (!isset($_SESSION['usuario_id'])) {
     echo json_encode([
-        "sucesso" => false,
-        "mensagem" => "Usuário não autenticado."
+        'sucesso' => false,
+        'mensagem' => 'Usuário não está logado.'
     ]);
-
     exit;
 }
 
-$dados = json_decode(
-    file_get_contents("php://input"),
-    true
-);
+// Recebe a tag NFC da sala
+$dados = json_decode(file_get_contents('php://input'), true);
 
-$tag_nfc = trim(
-    $dados["tag_nfc"] ?? ""
-);
-
-if (empty($tag_nfc)) {
-
+if (!isset($dados['tag_nfc']) || empty($dados['tag_nfc'])) {
     echo json_encode([
-        "sucesso" => false,
-        "mensagem" => "Tag NFC não identificada."
+        'sucesso' => false,
+        'mensagem' => 'Tag NFC não informada.'
     ]);
-
     exit;
 }
 
-$sql = "
-    SELECT id, nome
-    FROM usuarios
-    WHERE id = :usuario_id
-    AND tag_nfc = :tag_nfc
-    LIMIT 1
-";
+$tag_nfc = trim($dados['tag_nfc']);
+$usuario_id = $_SESSION['usuario_id'];
 
-$stmt = $pdo->prepare($sql);
+try {
 
-$stmt->execute([
-    ":usuario_id" => $_SESSION["usuario_id"],
-    ":tag_nfc" => $tag_nfc
-]);
+    // Procura a sala pela tag NFC
+    $stmt = $pdo->prepare("
+        SELECT id, nome
+        FROM salas
+        WHERE tag_nfc = ?
+        LIMIT 1
+    ");
 
-$usuario = $stmt->fetch(PDO::FETCH_ASSOC);
+    $stmt->execute([$tag_nfc]);
 
-if (!$usuario) {
+    $sala = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    echo json_encode([
-        "sucesso" => false,
-        "mensagem" => "Essa tag não pertence ao usuário."
+    if (!$sala) {
+        echo json_encode([
+            'sucesso' => false,
+            'mensagem' => 'Tag não pertence a nenhuma sala cadastrada.'
+        ]);
+        exit;
+    }
+
+    // Verifica se o aluno já registrou presença nessa sala hoje
+    $stmt = $pdo->prepare("
+        SELECT id
+        FROM presencas
+        WHERE usuario_id = ?
+        AND sala_id = ?
+        AND DATE(data_hora) = CURDATE()
+        LIMIT 1
+    ");
+
+    $stmt->execute([
+        $usuario_id,
+        $sala['id']
     ]);
 
-    exit;
+    if ($stmt->fetch()) {
+        echo json_encode([
+            'sucesso' => false,
+            'mensagem' => 'Sua presença já foi registrada nesta sala hoje.'
+        ]);
+        exit;
+    }
+
+    // Registra a presença
+    $stmt = $pdo->prepare("
+        INSERT INTO presencas (usuario_id, sala_id)
+        VALUES (?, ?)
+    ");
+
+    $stmt->execute([
+        $usuario_id,
+        $sala['id']
+    ]);
+
+    echo json_encode([
+        'sucesso' => true,
+        'mensagem' => 'Presença registrada com sucesso!',
+        'sala' => $sala['nome']
+    ]);
+
+} catch (PDOException $e) {
+
+    echo json_encode([
+        'sucesso' => false,
+        'mensagem' => 'Erro ao registrar presença.'
+    ]);
 }
-
-$sql = "
-    INSERT INTO presencas
-    (usuario_id, tag_nfc)
-    VALUES
-    (:usuario_id, :tag_nfc)
-";
-
-$stmt = $pdo->prepare($sql);
-
-$stmt->execute([
-    ":usuario_id" => $usuario["id"],
-    ":tag_nfc" => $tag_nfc
-]);
-
-echo json_encode([
-    "sucesso" => true,
-    "mensagem" =>
-        "Presença registrada com sucesso!"
-]);
+?>
