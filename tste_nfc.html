@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Teste NFC</title>
+</head>
+
+<body>
+
+    <h1>Teste NFC</h1>
+
+    <button onclick="iniciarNFC()">
+        Ler NFC
+    </button>
+
+    <p id="status">Aguardando...</p>
+
+    <script>
+
+        async function iniciarNFC() {
+
+            const status =
+                document.getElementById("status");
+
+            status.innerText =
+                "Iniciando NFC...";
+
+            console.log("Iniciando NFC");
+
+            if (!("NDEFReader" in window)) {
+
+                status.innerText =
+                    "Web NFC não suportado.";
+
+                console.log(
+                    "NDEFReader não existe"
+                );
+
+                return;
+            }
+
+            status.innerText =
+                "Web NFC disponível!";
+
+            try {
+
+                const ndef =
+                    new NDEFReader();
+
+                await ndef.scan();
+
+                status.innerText =
+                    "NFC ativado. Aproxime a tag...";
+
+                console.log(
+                    "Scanner NFC iniciado"
+                );
+
+                ndef.addEventListener(
+                    "reading",
+                    ({ serialNumber }) => {
+
+                        console.log(
+                            "TAG:",
+                            serialNumber
+                        );
+
+                        status.innerText =
+                            "TAG ENCONTRADA: " +
+                            serialNumber;
+                    }
+                );
+
+                ndef.addEventListener(
+                    "readingerror",
+                    () => {
+
+                        status.innerText =
+                            "Erro ao ler a tag.";
+
+                        console.log(
+                            "Erro de leitura NFC"
+                        );
+                    }
+                );
+
+            } catch (erro) {
+
+                console.error(erro);
+
+                status.innerText =
+                    "ERRO: " +
+                    erro.message;
+            }
+        }
+
+    </script>
+
+</body>
+
+</html>
