@@ -56,7 +56,7 @@ async function registrarPresenca() {
     if (!("NDEFReader" in window)) {
 
         alert(
-            "Seu celular ou navegador não possui suporte ao NFC."
+            "Seu celular não possui suporte ao Web NFC."
         );
 
         return;
@@ -72,51 +72,39 @@ async function registrarPresenca() {
             document.getElementById("resultado");
 
         resultado.innerText =
-            "Aproxime o celular da tag NFC da sala...";
+            "Aproxime a tag NFC...";
 
         ndef.addEventListener(
             "reading",
             async ({ serialNumber }) => {
 
                 console.log(
-                    "Tag da sala:",
+                    "UID:",
                     serialNumber
                 );
 
+                const resposta = await fetch(
+                    "api/registrar_presenca.php",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type":
+                                "application/json"
+                        },
+
+                        body: JSON.stringify({
+                            tag_nfc: serialNumber
+                        })
+                    }
+                );
+
+                const dados =
+                    await resposta.json();
+
                 resultado.innerText =
-                    "Tag identificada. Registrando presença...";
+                    dados.mensagem;
 
-                try {
-
-                    const resposta = await fetch(
-                        "api/registrar_presenca.php",
-                        {
-                            method: "POST",
-
-                            headers: {
-                                "Content-Type":
-                                    "application/json"
-                            },
-
-                            body: JSON.stringify({
-                                tag_nfc: serialNumber
-                            })
-                        }
-                    );
-
-                    const dados =
-                        await resposta.json();
-
-                    resultado.innerText =
-                        dados.mensagem;
-
-                } catch (erro) {
-
-                    console.error(erro);
-
-                    resultado.innerText =
-                        "Erro ao registrar presença.";
-                }
             }
         );
 
@@ -125,7 +113,7 @@ async function registrarPresenca() {
         console.error(erro);
 
         alert(
-            "Não foi possível acessar o NFC."
+            "Erro ao acessar NFC."
         );
     }
 }

@@ -53,7 +53,7 @@ if (!isset($_SESSION["usuario_id"])) {
                 Registrar presença
             </button>
 
-            <p id="resultado">Aguardando...</p>
+            <p id="resultado"></p>
 
         </div>
 
@@ -70,15 +70,6 @@ if (!isset($_SESSION["usuario_id"])) {
 </div>
 
 <script src="js/nfc.js"></script>
-<script>
-
-function registrarPresenca() {
-
-    alert("O botão está funcionando!");
-
-}
-
-</script>
 
 </body>
 

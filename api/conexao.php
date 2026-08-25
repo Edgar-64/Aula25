@@ -18,8 +18,6 @@ try {
         PDO::ERRMODE_EXCEPTION
     );
 
-    $pdo->exec("SET time_zone = '-03:00'");
-
 } catch (PDOException $e) {
 
     die("Erro na conexão com o banco de dados.");
